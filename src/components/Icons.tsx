@@ -105,3 +105,17 @@ export function CameraIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function FlowerIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="12" cy="12" r="2.6" />
+      <circle cx="12" cy="5.4" r="2.4" />
+      <circle cx="17.7" cy="8.9" r="2.4" />
+      <circle cx="17.7" cy="15.1" r="2.4" />
+      <circle cx="12" cy="18.6" r="2.4" />
+      <circle cx="6.3" cy="15.1" r="2.4" />
+      <circle cx="6.3" cy="8.9" r="2.4" />
+    </svg>
+  );
+}

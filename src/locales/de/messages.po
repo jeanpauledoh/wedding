@@ -33,7 +33,6 @@ msgstr "2026 Raquel & Jean-Paul. Mit Liebe gemacht."
 msgid "5:00 PM · The wedding celebration"
 msgstr "17:00 Uhr · Das Hochzeitsfest"
 
-#: src/components/GiftConsent.tsx
 #: src/components/Gifts.tsx
 msgid "A few gift inspirations"
 msgstr "Ein paar Geschenkinspirationen"
@@ -228,7 +227,6 @@ msgstr "Für unsere Gäste, die von weiter her anreisen: Hier sind zwei Unterkü
 msgid "Gallery"
 msgstr "Galerie"
 
-#: src/components/GiftConsent.tsx
 msgid "Generally we would be very happy about a monetary contribution to get a bit closer to the dream of owning a house or apartment."
 msgstr "Grundsätzlich freuen wir uns sehr über einen finanziellen Beitrag, der uns ein Stück näher an den Traum von einem eigenen Haus oder einer eigenen Wohnung bringt."
 
@@ -431,11 +429,26 @@ msgstr "Teile deine Fotos"
 msgid "Share Your Photos"
 msgstr "Teile deine Fotos"
 
+#: src/components/ThankYouPopup.tsx
+msgid "Thank you for celebrating with us!"
+msgstr "Danke, dass du mit uns gefeiert hast!"
+
+#: src/components/ThankYouPopup.tsx
+msgid "Thank you so much for being part of our celebration. We were so happy to have you there, and we hope you had as much fun as we did and that the celebration will stay in your memory for a long time."
+msgstr "Herzlichen Dank, dass du bei unserer Feier dabei warst! Wir haben uns sehr gefreut, dass du da warst, und hoffen, dass du so viel Spaß hattest wie wir und dass dir die Feier noch lange in Erinnerung bleibt."
+
+#: src/components/ThankYouPopup.tsx
+msgid "If you like, feel free to upload your photos from the evening!"
+msgstr "Wenn du magst, lade gerne deine Bilder vom Abend hoch!"
+
+#: src/components/ThankYouPopup.tsx
+msgid "Thank you"
+msgstr "Danke"
+
 #: src/App.tsx
 msgid "Skip to content"
 msgstr "Zum Inhalt springen"
 
-#: src/components/GiftConsent.tsx
 #~ msgid "Something more specific? View the list"
 #~ msgstr "Etwas Bestimmtes? Die Liste ansehen"
 
@@ -516,7 +529,6 @@ msgstr "Das große Finale: Abendessen, Drinks und Tanzen im Restaurant Whitebird
 msgid "the party"
 msgstr "die Party"
 
-#: src/components/GiftConsent.tsx
 msgid "Thinking about what to gift us?"
 msgstr "Du denkst darüber nach, was wir uns schenken lassen könnten?"
 

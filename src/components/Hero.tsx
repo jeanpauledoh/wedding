@@ -1,18 +1,11 @@
 import { useLingui } from '@lingui/react';
 import { Trans } from '@lingui/react/macro';
 import { t } from '@lingui/core/macro';
-import type { TimeRemaining } from '../hooks/useCountdown';
 import { FloralBranch } from './FloralBranch';
 
 const WEDDING_DATE = new Date('2026-12-11T10:45:00');
 
-const pad = (n: number) => (n < 10 ? `0${n}` : String(n));
-
-type HeroProps = {
-  remaining: TimeRemaining;
-};
-
-export function Hero({ remaining }: HeroProps) {
+export function Hero() {
   const { i18n } = useLingui();
 
   const weekdayMonthDay = i18n.date(WEDDING_DATE, {
@@ -41,33 +34,6 @@ export function Hero({ remaining }: HeroProps) {
         <p className="hero__venue">
           <Trans>Berlin</Trans>
         </p>
-
-        <div className="countdown" aria-label={t`Countdown to the wedding`}>
-          <div className="count-cell">
-            <b>{remaining.days}</b>
-            <span>
-              <Trans>Days</Trans>
-            </span>
-          </div>
-          <div className="count-cell">
-            <b>{pad(remaining.hours)}</b>
-            <span>
-              <Trans>Hours</Trans>
-            </span>
-          </div>
-          <div className="count-cell">
-            <b>{pad(remaining.minutes)}</b>
-            <span>
-              <Trans>Minutes</Trans>
-            </span>
-          </div>
-          <div className="count-cell">
-            <b>{pad(remaining.seconds)}</b>
-            <span>
-              <Trans>Seconds</Trans>
-            </span>
-          </div>
-        </div>
 
         <div className="hero__cta">
           <a href="#details" className="btn-ec btn-ec--light">

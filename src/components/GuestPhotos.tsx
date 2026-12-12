@@ -57,6 +57,22 @@ export function GuestPhotos() {
     if (enabled) void loadPhotos();
   }, [enabled, loadPhotos]);
 
+  const pendingRef = useRef(pending);
+  pendingRef.current = pending;
+
+  useEffect(() => {
+    const onOpen = () => {
+      if (!enabled) return;
+      setStatus('idle');
+      setProgress(0);
+      pendingRef.current.forEach(({ preview }) => URL.revokeObjectURL(preview));
+      setPending([]);
+      dialogRef.current?.showModal();
+    };
+    window.addEventListener('open-photo-upload', onOpen);
+    return () => window.removeEventListener('open-photo-upload', onOpen);
+  }, [enabled]);
+
   const resetUpload = () => {
     pending.forEach(({ preview }) => URL.revokeObjectURL(preview));
     setPending([]);
