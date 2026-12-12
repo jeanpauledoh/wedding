@@ -7,11 +7,7 @@ import { useGifts } from '../context/GiftContext';
 
 const BASE_SECTIONS = ['home', 'details', 'gallery'] as const;
 
-type HeaderProps = {
-  days: number;
-};
-
-export function Header({ days }: HeaderProps) {
+export function Header() {
   useLingui();
   const { enabled: giftsEnabled } = useGifts();
 
@@ -84,9 +80,6 @@ export function Header({ days }: HeaderProps) {
 
           <div className="nav-actions">
             <LanguageSwitcher />
-            <span className="count-chip" aria-hidden="true">
-              <b>{days}</b> {t`days to go`}
-            </span>
             <button
               className="nav-toggle"
               id="navToggle"
