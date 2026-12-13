@@ -3,10 +3,10 @@ export const JPEG_QUALITY = 0.8;
 
 /**
  * Downscales and re-encodes an image as JPEG so guests upload small files.
- * Falls back to the original file whenever decoding or encoding fails.
+ * Falls back to the original blob whenever decoding or encoding fails.
  */
 export async function compressImage(
-  file: File,
+  file: Blob,
   maxDimension = MAX_DIMENSION,
   quality = JPEG_QUALITY
 ): Promise<Blob> {

@@ -75,6 +75,9 @@ export function Header() {
                   </a>
                 </li>
               ))}
+              <li className="nav-lang">
+                <LanguageSwitcher onSelect={closeMenu} />
+              </li>
             </ul>
           </nav>
 
@@ -93,7 +96,11 @@ export function Header() {
           </div>
         </div>
       </header>
-      <div className="nav-backdrop" hidden={!open} onClick={closeMenu} />
+      <div
+        className={open ? 'nav-backdrop show' : 'nav-backdrop'}
+        aria-hidden="true"
+        onClick={closeMenu}
+      />
     </>
   );
 }

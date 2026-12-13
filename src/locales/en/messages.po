@@ -159,6 +159,7 @@ msgstr "Ceremony"
 #: src/components/Gifts.tsx
 #: src/components/GuestPhotos.tsx
 #: src/components/ItineraryModal.tsx
+#: src/components/ThankYouPopup.tsx
 msgid "Close"
 msgstr "Close"
 
@@ -171,16 +172,16 @@ msgstr "Close menu"
 #~ msgstr "Close-up of blush garden roses in bloom"
 
 #: src/components/Hero.tsx
-msgid "Countdown to the wedding"
-msgstr "Countdown to the wedding"
+#~ msgid "Countdown to the wedding"
+#~ msgstr "Countdown to the wedding"
 
 #: src/components/Hero.tsx
-msgid "Days"
-msgstr "Days"
+#~ msgid "Days"
+#~ msgstr "Days"
 
 #: src/components/Header.tsx
-msgid "days to go"
-msgstr "days to go"
+#~ msgid "days to go"
+#~ msgstr "days to go"
 
 #: src/components/Details.tsx
 #: src/components/Footer.tsx
@@ -196,6 +197,10 @@ msgstr "Dinner, drinks and dancing at Restaurant Whitebird, among our closest fa
 #: src/components/GuestPhotos.tsx
 msgid "Download album (zip)"
 msgstr "Download album (zip)"
+
+#: src/components/GuestPhotos.tsx
+msgid "Download photo"
+msgstr "Download photo"
 
 #: src/components/Details.tsx
 msgid "Dress code:"
@@ -227,8 +232,8 @@ msgstr "For our guests travelling from further away, here are two options near o
 msgid "Gallery"
 msgstr "Gallery"
 
-msgid "Generally we would be very happy about a monetary contribution to get a bit closer to the dream of owning a house or apartment."
-msgstr "Generally we would be very happy about a monetary contribution to get a bit closer to the dream of owning a house or apartment."
+#~ msgid "Generally we would be very happy about a monetary contribution to get a bit closer to the dream of owning a house or apartment."
+#~ msgstr "Generally we would be very happy about a monetary contribution to get a bit closer to the dream of owning a house or apartment."
 
 #: src/components/ItineraryModal.tsx
 msgid "Get Directions"
@@ -256,12 +261,16 @@ msgid "Home"
 msgstr "Home"
 
 #: src/components/Hero.tsx
-msgid "Hours"
-msgstr "Hours"
+#~ msgid "Hours"
+#~ msgstr "Hours"
 
 #: src/components/OptionalDay.tsx
 msgid "if you feel like it"
 msgstr "if you feel like it"
+
+#: src/components/ThankYouPopup.tsx
+msgid "If you like, feel free to upload your photos from the evening!"
+msgstr "If you like, feel free to upload your photos from the evening!"
 
 #: src/components/Blocked.tsx
 msgid "Invitation code"
@@ -283,6 +292,10 @@ msgstr "Königin-Luise-Straße 6-8, 14195 Berlin"
 msgid "Little Glimpses"
 msgstr "Little Glimpses"
 
+#: src/components/GuestPhotos.tsx
+msgid "Load more photos"
+msgstr "Load more photos"
+
 #: src/components/Gifts.tsx
 msgid "Loading the list…"
 msgstr "Loading the list…"
@@ -291,9 +304,13 @@ msgstr "Loading the list…"
 msgid "Loading your photos…"
 msgstr "Loading your photos…"
 
+#: src/components/GuestPhotos.tsx
+msgid "Loading…"
+msgstr "Loading…"
+
 #: src/components/Hero.tsx
-msgid "Minutes"
-msgstr "Minutes"
+#~ msgid "Minutes"
+#~ msgstr "Minutes"
 
 #: src/components/Gallery.tsx
 msgid "moments"
@@ -334,6 +351,10 @@ msgstr "Optional"
 #: src/components/Details.tsx
 #~ msgid "Parochialstraße 3, 10179 Berlin"
 #~ msgstr "Parochialstraße 3, 10179 Berlin"
+
+#: src/components/GuestPhotos.tsx
+msgid "Photo preview"
+msgstr "Photo preview"
 
 #: src/components/GuestPhotos.tsx
 msgid "Photos shared by guests"
@@ -410,8 +431,8 @@ msgid "Scroll to the details"
 msgstr "Scroll to the details"
 
 #: src/components/Hero.tsx
-msgid "Seconds"
-msgstr "Seconds"
+#~ msgid "Seconds"
+#~ msgstr "Seconds"
 
 #: src/components/Gifts.tsx
 msgid "See it in a shop"
@@ -422,28 +443,13 @@ msgid "Send"
 msgstr "Send"
 
 #: src/components/GuestPhotos.tsx
+#: src/components/ThankYouPopup.tsx
 msgid "Share your photos"
 msgstr "Share your photos"
 
 #: src/components/GuestPhotos.tsx
 msgid "Share Your Photos"
 msgstr "Share Your Photos"
-
-#: src/components/ThankYouPopup.tsx
-msgid "Thank you for celebrating with us!"
-msgstr "Thank you for celebrating with us!"
-
-#: src/components/ThankYouPopup.tsx
-msgid "Thank you so much for being part of our celebration. We were so happy to have you there, and we hope you had as much fun as we did and that the celebration will stay in your memory for a long time."
-msgstr "Thank you so much for being part of our celebration. We were so happy to have you there, and we hope you had as much fun as we did and that the celebration will stay in your memory for a long time."
-
-#: src/components/ThankYouPopup.tsx
-msgid "If you like, feel free to upload your photos from the evening!"
-msgstr "If you like, feel free to upload your photos from the evening!"
-
-#: src/components/ThankYouPopup.tsx
-msgid "Thank you"
-msgstr "Thank you"
 
 #: src/App.tsx
 msgid "Skip to content"
@@ -463,6 +469,18 @@ msgstr "Sorry, someone reserved this one just before you."
 #: src/components/Details.tsx
 msgid "Standesamt Berlin Mitte"
 msgstr "Standesamt Berlin Mitte"
+
+#: src/components/ThankYouPopup.tsx
+msgid "Thank you"
+msgstr "Thank you"
+
+#: src/components/ThankYouPopup.tsx
+msgid "Thank you for celebrating with us!"
+msgstr "Thank you for celebrating with us!"
+
+#: src/components/ThankYouPopup.tsx
+msgid "Thank you so much for being part of our celebration. We were so happy to have you there, and we hope you had as much fun as we did and that the celebration will stay in your memory for a long time."
+msgstr "Thank you so much for being part of our celebration. We were so happy to have you there, and we hope you had as much fun as we did and that the celebration will stay in your memory for a long time."
 
 #: src/components/GuestPhotos.tsx
 msgid "Thank you! Your photos are on their way to our album."
@@ -529,8 +547,8 @@ msgstr "The grand finale: dinner, drinks and dancing at Restaurant Whitebird. Af
 msgid "the party"
 msgstr "the party"
 
-msgid "Thinking about what to gift us?"
-msgstr "Thinking about what to gift us?"
+#~ msgid "Thinking about what to gift us?"
+#~ msgstr "Thinking about what to gift us?"
 
 #: src/components/Blocked.tsx
 msgid "This invite is private. Enter the code from your invitation to continue."

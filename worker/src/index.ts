@@ -40,6 +40,16 @@ const GIFT_ADMIN_HEADER = 'x-gift-admin-key';
 const GIFT_ADMIN_RESERVATIONS_RE = /^\/api\/gifts\/admin\/reservations(\/[^/]+)?$/;
 const GIFT_REGISTRY_KEY = 'registry/gifts.json';
 
+// Guest photo album: the grid renders small tiles, so every upload also stores
+// a 480px JPEG in a parallel thumbnail prefix. Old uploads have no thumb yet;
+// the photo route falls back to the original until the one-off backfill fills
+// it in.
+const PHOTO_ADMIN_PATH = '/api/photos/admin/thumb';
+const THUMB_ROOT = 'guest-thumbs';
+const MAX_THUMB_SIZE = 512 * 1024;
+const GALLERY_PAGE_DEFAULT = 24;
+const GALLERY_PAGE_MAX = 100;
+
 // Reservations live in their own object: the admin publish rewrites the
 // registry wholesale, so storing them there would lose every reservation.
 const GIFT_RESERVATIONS_KEY = 'registry/reservations.json';
@@ -85,6 +95,11 @@ export default {
     if (GIFT_ADMIN_RESERVATIONS_RE.test(url.pathname)) {
       return handleGiftReservationsAdmin(url.pathname, request, env);
     }
+    // Thumbnail backfill for photos uploaded before the thumbnail pipeline. The
+    // local script posts one JPEG here per old photo.
+    if (url.pathname === PHOTO_ADMIN_PATH) {
+      return handlePhotoThumbAdmin(request, url, env);
+    }
 
     const cookieToken = getCookie(request, COOKIE_NAME);
     if (cookieToken) {
@@ -94,10 +109,10 @@ export default {
           return handleUpload(request, guest, env);
         }
         if (url.pathname === '/api/gallery' && request.method === 'GET') {
-          return handleGallery(env);
+          return handleGallery(url, env);
         }
-        if (url.pathname.startsWith('/api/photo/') && request.method === 'GET') {
-          return handlePhoto(request, url.pathname, env);
+        if (url.pathname.startsWith('/api/photo/') && (request.method === 'GET' || request.method === 'HEAD')) {
+          return handlePhoto(request, url, env);
         }
         if (url.pathname === '/api/album' && request.method === 'GET') {
           return handleAlbum(env);
@@ -207,16 +222,19 @@ async function handleUpload(request: Request, guest: Guest, env: Env): Promise<R
   const files = form
     .getAll('files')
     .filter((entry): entry is File => entry instanceof File && entry.size > 0);
+  // Thumbs arrive in the same order as files. A missing or invalid entry just
+  // means that photo keeps loading full-size in the grid.
+  const thumbs = form.getAll('thumbs');
 
   if (files.length === 0) {
     return json({ ok: false, error: 'No files provided' }, 400);
   }
 
   const folder = sanitizeKey(guest.name) || 'guest';
-  const uploaded: { key: string; size: number }[] = [];
+  const uploaded: { key: string; size: number; thumb: boolean }[] = [];
   let skipped = 0;
 
-  for (const file of files) {
+  for (const [index, file] of files.entries()) {
     if (!ALLOWED_IMAGE_TYPES.includes(file.type) || file.size > MAX_FILE_SIZE) {
       skipped += 1;
       continue;
@@ -226,7 +244,22 @@ async function handleUpload(request: Request, guest: Guest, env: Env): Promise<R
     await env.PHOTOS.put(key, file, {
       httpMetadata: { contentType: file.type }
     });
-    uploaded.push({ key, size: file.size });
+
+    const thumb = thumbs[index];
+    let hasThumb = false;
+    if (
+      thumb instanceof File &&
+      thumb.size > 0 &&
+      thumb.size <= MAX_THUMB_SIZE &&
+      thumb.type === 'image/jpeg'
+    ) {
+      await env.PHOTOS.put(thumbKeyFor(key), thumb, {
+        httpMetadata: { contentType: 'image/jpeg' }
+      });
+      hasThumb = true;
+    }
+
+    uploaded.push({ key, size: file.size, thumb: hasThumb });
   }
 
   if (uploaded.length === 0) {
@@ -236,31 +269,61 @@ async function handleUpload(request: Request, guest: Guest, env: Env): Promise<R
   return json({ ok: true, count: uploaded.length, skipped, uploaded }, 201);
 }
 
-// Placeholder for a future guest-photo gallery: lists every uploaded object.
-// URLs are constructed by the frontend from the R2.dev public base once enabled.
-async function handleGallery(env: Env): Promise<Response> {
+// One page of the album. Keys sort by guest folder and then upload time, and
+// R2 lists in key order, so the cursor walks the whole bucket without gaps.
+// Thumbnails live under a separate prefix and never show up here.
+async function handleGallery(url: URL, env: Env): Promise<Response> {
   if (!env.PHOTOS) return json({ ok: false, error: 'Gallery is disabled' }, 404);
 
-  const list = await env.PHOTOS.list({ prefix: `${UPLOAD_ROOT}/` });
-  const photos = list.objects.map((object) => ({
-    key: object.key,
-    size: object.size,
-    uploaded: object.uploaded.toISOString()
-  }));
+  const limit = clamp(
+    Number.parseInt(url.searchParams.get('limit') ?? '', 10) || GALLERY_PAGE_DEFAULT,
+    1,
+    GALLERY_PAGE_MAX
+  );
+  let cursor = url.searchParams.get('cursor') || undefined;
 
-  return json({ ok: true, count: photos.length, photos }, 200);
+  const photos: { key: string; size: number; uploaded: string }[] = [];
+  let truncated = false;
+
+  try {
+    do {
+      const page = await env.PHOTOS.list({ prefix: `${UPLOAD_ROOT}/`, limit, cursor });
+
+      for (const object of page.objects) {
+        photos.push({
+          key: object.key,
+          size: object.size,
+          uploaded: object.uploaded.toISOString()
+        });
+      }
+
+      truncated = page.truncated;
+      cursor = page.truncated ? page.cursor : undefined;
+    } while (photos.length === 0 && truncated && cursor);
+  } catch {
+    return json({ ok: false, error: 'Invalid cursor' }, 400);
+  }
+
+  return json(
+    { ok: true, count: photos.length, photos, truncated, cursor: truncated ? cursor ?? null : null },
+    200
+  );
 }
 
 // Serves a single uploaded image to authenticated guests. The image URL is
 // derived from the object key, which is unguessable (contains a UUID) and never
 // rewritten, so the browser can keep it for a year and revalidate cheaply with
-// the object's ETag.
-async function handlePhoto(request: Request, pathname: string, env: Env): Promise<Response> {
+// the object's ETag. `?size=thumb` serves the small copy when it exists and
+// falls back to the original for photos uploaded before thumbnails, which is
+// why the fallback is cached briefly instead of immutably: once the backfill
+// creates the thumb, the next check picks it up. `?download=1` marks the
+// response as an attachment.
+async function handlePhoto(request: Request, url: URL, env: Env): Promise<Response> {
   if (!env.PHOTOS) return json({ ok: false, error: 'Photos are disabled' }, 404);
 
   let key: string;
   try {
-    key = decodeURIComponent(pathname.slice('/api/photo/'.length));
+    key = decodeURIComponent(url.pathname.slice('/api/photo/'.length));
   } catch {
     return json({ ok: false, error: 'Invalid key' }, 400);
   }
@@ -268,21 +331,80 @@ async function handlePhoto(request: Request, pathname: string, env: Env): Promis
     return json({ ok: false, error: 'Invalid key' }, 400);
   }
 
-  const object = await env.PHOTOS.get(key);
+  const wantsThumb = url.searchParams.get('size') === 'thumb';
+  const thumb = wantsThumb ? await env.PHOTOS.get(thumbKeyFor(key)) : null;
+  const object = thumb ?? (await env.PHOTOS.get(key));
   if (!object) return json({ ok: false, error: 'Not found' }, 404);
 
+  const hasThumb = Boolean(thumb);
   const headers = new Headers({
     'content-type': object.httpMetadata?.contentType || 'application/octet-stream',
-    'cache-control': 'private, max-age=31536000, immutable',
-    etag: object.httpEtag
+    // A full image served for a thumb request must not be cached for a year, or
+    // the backfilled thumbnail would never replace it in the browser.
+    'cache-control':
+      wantsThumb && !hasThumb ? 'private, max-age=300' : 'private, max-age=31536000, immutable',
+    etag: object.httpEtag,
+    'x-photo-variant': hasThumb ? 'thumb' : 'original'
   });
+  if (url.searchParams.get('download') === '1') {
+    headers.set('content-disposition', `attachment; filename="${downloadName(key)}"`);
+  }
 
   if (etagMatches(request.headers.get('if-none-match'), object.httpEtag)) {
     return new Response(null, { status: 304, headers });
   }
 
   headers.set('content-length', String(object.size));
+  if (request.method === 'HEAD') return new Response(null, { status: 200, headers });
   return new Response(object.body, { status: 200, headers });
+}
+
+function thumbKeyFor(key: string): string {
+  // guest-uploads/<folder>/<name>.<ext> -> guest-thumbs/<folder>/<name>.jpg
+  const rest = key.startsWith(`${UPLOAD_ROOT}/`) ? key.slice(UPLOAD_ROOT.length + 1) : key;
+  const dot = rest.lastIndexOf('.');
+  const slash = rest.lastIndexOf('/');
+  const base = dot > slash ? rest.slice(0, dot) : rest;
+  return `${THUMB_ROOT}/${base}.jpg`;
+}
+
+function downloadName(key: string): string {
+  const base = key.slice(key.lastIndexOf('/') + 1).replace(/[^a-zA-Z0-9._-]/g, '');
+  return base || 'wedding-photo.jpg';
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+// One-time backfill endpoint for photos uploaded before thumbnails existed.
+// Guarded by the same admin secret as the gift registry, since it is the same
+// local tooling that talks to both.
+async function handlePhotoThumbAdmin(request: Request, url: URL, env: Env): Promise<Response> {
+  const presented = request.headers.get(GIFT_ADMIN_HEADER);
+  if (!isAdminAuthorized(presented, env.GIFT_ADMIN_SECRET)) {
+    return json({ ok: false, error: 'Unauthorized' }, 401);
+  }
+  if (request.method !== 'PUT') {
+    return json({ ok: false, error: 'Method not allowed' }, 405);
+  }
+  if (!env.PHOTOS) return json({ ok: false, error: 'Photos are disabled' }, 404);
+
+  const key = url.searchParams.get('key') ?? '';
+  if (!key.startsWith(`${UPLOAD_ROOT}/`) || key.split('/').includes('..')) {
+    return json({ ok: false, error: 'Invalid key' }, 400);
+  }
+  if ((request.headers.get('content-type') || '').split(';')[0] !== 'image/jpeg') {
+    return json({ ok: false, error: 'Expected image/jpeg' }, 415);
+  }
+
+  const body = await request.arrayBuffer();
+  if (body.byteLength === 0) return json({ ok: false, error: 'Empty body' }, 400);
+  if (body.byteLength > MAX_THUMB_SIZE) return json({ ok: false, error: 'Thumb too large' }, 413);
+
+  const thumbKey = thumbKeyFor(key);
+  await env.PHOTOS.put(thumbKey, body, { httpMetadata: { contentType: 'image/jpeg' } });
+  return json({ ok: true, key: thumbKey, size: body.byteLength }, 200);
 }
 
 // If-None-Match can carry a list and a weak prefix; both compare equal here

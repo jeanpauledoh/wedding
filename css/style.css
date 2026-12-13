@@ -29,7 +29,7 @@
 
 * { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 body {
@@ -83,6 +83,9 @@ body::before {
   position: absolute;
   left: 16px; top: -60px;
   z-index: 2000;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   background: var(--wine);
   color: #fff;
   padding: .6rem 1.1rem;
@@ -216,6 +219,8 @@ body::before {
   display: inline-flex;
   align-items: baseline;
   gap: .3rem;
+  white-space: nowrap;
+  padding-block: .55rem;
 }
 .brand em { font-family: var(--ff-script); font-style: normal; color: var(--gold); font-size: 1.6rem; }
 .site-header:not(.is-stuck) .brand { color: #fff; }
@@ -255,6 +260,9 @@ body::before {
 
 .nav-actions { display: flex; align-items: center; gap: 1rem; }
 
+/* The off-canvas menu carries the language switch on small screens. */
+.nav-lang { display: none; }
+
 /* header countdown chip */
 .count-chip {
   display: inline-flex;
@@ -280,7 +288,7 @@ body::before {
 
 .nav-toggle {
   display: none;
-  width: 46px; height: 42px;
+  width: 46px; height: 44px;
   border: 1px solid var(--blush-deep);
   background: rgba(255,255,255,.6);
   border-radius: var(--radius);
@@ -310,6 +318,7 @@ body::before {
 .hero {
   position: relative;
   min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -413,9 +422,14 @@ body::before {
 
 .scroll-cue {
   position: absolute;
-  left: 50%; bottom: 26px;
+  left: 50%; bottom: 18px;
   transform: translateX(-50%);
   z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .45rem .75rem;
+  border-radius: 999px;
   color: rgba(255,255,255,.8);
   animation: bob 2.4s ease-in-out infinite;
 }
@@ -805,6 +819,11 @@ body::before {
 }
 .guest-photo {
   position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  cursor: zoom-in;
   aspect-ratio: 1;
   border-radius: calc(var(--radius) - 1px);
   overflow: hidden;
@@ -813,7 +832,52 @@ body::before {
 .guest-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
 .guest-photo:hover img { transform: scale(1.05); }
 .guest-photos-empty { color: var(--muted); font-size: .92rem; font-style: italic; text-align: center; margin: 0; }
+.guest-photos-more { margin-top: 1.2rem; }
 .album-actions { margin-top: 1.8rem; }
+
+/* Full-size preview opened from a thumbnail */
+.photo-preview {
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--ivory);
+  color: var(--ink);
+  box-shadow: var(--shadow-md);
+  padding: .8rem;
+  width: min(94vw, 900px);
+  margin: auto;
+}
+.photo-preview::backdrop { background: rgba(21, 30, 42, .78); }
+.photo-preview-inner { display: flex; flex-direction: column; gap: .4rem; }
+.photo-preview-image {
+  display: block;
+  width: 100%;
+  max-height: min(78vh, 900px);
+  object-fit: contain;
+  border-radius: calc(var(--radius) - 4px);
+  background: var(--ink);
+}
+.photo-preview-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: .8rem;
+  padding: .7rem .2rem .1rem;
+}
+.photo-preview-actions .btn-ec svg { width: 18px; height: 18px; }
+@media (max-width: 420px) {
+  .photo-preview-actions { flex-direction: column-reverse; }
+  .photo-preview-actions .btn-ec { width: 100%; justify-content: center; }
+}
+
+/* Tall dialogs scroll inside short phone viewports instead of clipping. */
+.rsvp-dialog,
+.itinerary-dialog,
+.upload-dialog,
+.gift-dialog,
+.photo-preview {
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
 
 .sr-only {
   position: absolute;
@@ -950,7 +1014,7 @@ body::before {
   font-weight: 500;
   letter-spacing: .1em;
   line-height: 1;
-  padding: .38rem .58rem;
+  padding: .42rem .58rem;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -977,10 +1041,59 @@ body::before {
   .count-chip { display: none; }
 }
 
+/* Tablets keep the inline nav, so give its controls a full touch target. */
+@media (min-width: 768px) and (max-width: 991px) and (pointer: coarse) {
+  .nav-menu a::before {
+    content: "";
+    position: absolute;
+    inset: -14px -6px;
+  }
+  .lang-switch button { min-height: 44px; }
+  .footer-nav { gap: .2rem 1rem; }
+  .footer-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 .35rem;
+  }
+}
+
 @media (max-width: 767px) {
   .nav-toggle { display: block; order: 3; }
   .count-chip { display: none; }
   .guest-photos { grid-template-columns: repeat(2, 1fr); }
+  .nav-actions .lang-switch { display: none; }
+  .nav-lang {
+    display: block;
+    width: 100%;
+    margin-top: .9rem;
+    padding-top: 1.2rem;
+    border-top: 1px solid var(--blush-deep);
+  }
+  .nav-lang .lang-switch { width: 100%; }
+  .nav-lang .lang-switch button {
+    flex: 1;
+    min-height: 44px;
+    font-size: .8rem;
+  }
+  /* The menu sits on ivory even while the header is transparent. */
+  .nav-lang .lang-switch,
+  .site-header:not(.is-stuck) .nav-lang .lang-switch { border-color: var(--blush-deep); }
+  .nav-lang .lang-switch button,
+  .site-header:not(.is-stuck) .nav-lang .lang-switch button { color: var(--sage-deep); }
+  .nav-lang .lang-switch button.active,
+  .site-header:not(.is-stuck) .nav-lang .lang-switch button.active {
+    background: var(--wine);
+    color: #fff;
+  }
+  .footer-nav { gap: .2rem 1rem; }
+  .footer-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 .35rem;
+  }
+  .rsvp-field textarea { font-size: 1rem; }
   .nav-menu {
     position: fixed;
     inset: 0 0 0 auto;
@@ -1125,21 +1238,21 @@ body::before {
 }
 .thanks-modal-close {
   position: absolute;
-  top: .9rem;
-  right: .9rem;
-  width: 30px; height: 30px;
+  top: .55rem;
+  right: .55rem;
+  width: 44px; height: 44px;
   display: grid; place-items: center;
   border: 0;
   border-radius: 50%;
   background: transparent;
   color: var(--muted);
-  font-size: 1.35rem;
+  font-size: 1.5rem;
   line-height: 1;
   cursor: pointer;
   transition: background .2s ease, color .2s ease;
 }
 .thanks-modal-close:hover { background: var(--blush-deep); color: var(--ink); }
-.thanks-modal-body { display: flex; flex-direction: column; gap: .85rem; padding-right: 1.5rem; }
+.thanks-modal-body { display: flex; flex-direction: column; gap: .85rem; padding-right: 2.5rem; }
 .thanks-modal-title { margin: 0; font-family: var(--ff-display); font-size: clamp(1.45rem, 3.2vw, 1.9rem); color: var(--wine); line-height: 1.2; }
 .thanks-modal-text { margin: 0; color: var(--muted); font-size: .95rem; line-height: 1.75; }
 .thanks-modal-text--lead { color: var(--ink); font-weight: 500; }
@@ -1154,6 +1267,7 @@ body::before {
 }
 .thanks-modal-actions { margin-top: .25rem; }
 .thanks-modal-cta {
+  min-height: 44px;
   padding: .7rem 1.15rem;
   font-size: .68rem;
   gap: .55rem;
@@ -1168,9 +1282,9 @@ body::before {
    ===================================================================== */
 .detail-grid--single { grid-template-columns: 1fr; }
 
-.gate { min-height: 100vh; overflow: hidden; }
-.gate-main { min-height: 100vh; }
-.gate-hero { min-height: 100vh; }
+.gate { min-height: 100vh; min-height: 100svh; overflow: hidden; }
+.gate-main { min-height: 100vh; min-height: 100svh; }
+.gate-hero { min-height: 100vh; min-height: 100svh; }
 
 .gate-box {
   max-width: 460px;
