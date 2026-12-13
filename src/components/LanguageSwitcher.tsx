@@ -7,7 +7,12 @@ const OPTIONS: { value: Locale; label: string }[] = [
   { value: 'en', label: 'EN' }
 ];
 
-export function LanguageSwitcher() {
+type LanguageSwitcherProps = {
+  /** Called after the locale changes, e.g. to close the mobile menu. */
+  onSelect?: () => void;
+};
+
+export function LanguageSwitcher({ onSelect }: LanguageSwitcherProps = {}) {
   const { i18n } = useLingui();
 
   return (
@@ -18,7 +23,10 @@ export function LanguageSwitcher() {
           type="button"
           className={i18n.locale === option.value ? 'active' : ''}
           aria-pressed={i18n.locale === option.value}
-          onClick={() => setLocale(option.value)}
+          onClick={() => {
+            setLocale(option.value);
+            onSelect?.();
+          }}
         >
           {option.label}
         </button>

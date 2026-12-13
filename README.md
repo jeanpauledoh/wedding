@@ -69,6 +69,7 @@ scripts/           offline guest/token tooling (Node; the image script needs sha
   verify-token.mjs validate generated links
   upload-gifts.mjs publish resources/gifts.json to the Worker's R2 registry
   optimize-images.mjs WebP gallery copies + recompressed public/hero.jpg
+  backfill-thumbs.mjs 480px thumbnails for photos uploaded before the pipeline
   lib/token.mjs    signing/parsing (base64url + HMAC-SHA256)
   lib/env.mjs      env + CSV helpers
 resources/
@@ -205,6 +206,46 @@ same route from `resources/gifts.json`.
 | `GET /api/gifts` | guest cookie | the published gift list |
 | `GET /api/gifts/admin` | `x-gift-admin-key` | read the stored list |
 | `POST /api/gifts/admin` | `x-gift-admin-key` | replace the stored list |
+
+## Guest photo album
+
+Guests upload to R2 through the Worker. Each upload sends two JPEGs: the
+compressed original (up to 2048px) and a 480px thumbnail, so the grid shows
+small tiles instead of the full images. Tapping a tile opens a preview dialog
+with the full-size photo and a download button.
+
+- `GET /api/gallery?limit=24&cursor=…` returns one page plus the next cursor.
+  The section loads lazily when it scrolls into view and a "Load more photos"
+  button walks the rest.
+- `GET /api/photo/<key>` serves the original; `?size=thumb` serves the
+  thumbnail when it exists and falls back to the original, and `?download=1`
+  adds `Content-Disposition: attachment`. The response says which variant it
+  served in `x-photo-variant`.
+- Photos uploaded before thumbnails existed keep rendering full-size until
+  their thumb is generated. The fallback is cached for five minutes instead of
+  a year, so running the backfill is picked up without a hard refresh.
+
+Generate the missing thumbnails once, after deploying a Worker with the
+backfill route:
+
+```bash
+npm run photos:thumbs             # all photos without a thumbnail
+npm run photos:thumbs -- --dry-run
+```
+
+The script reads `TOKEN_SECRET`, `VITE_SITE_URL` and `GIFT_ADMIN_SECRET` from
+`.env.local`, downloads each original, resizes with sharp, and uploads the
+thumbnail through `PUT /api/photos/admin/thumb?key=…` (guarded by
+`x-gift-admin-key`). It is idempotent: photos that already report a thumbnail
+are skipped.
+
+| Route | Auth | Purpose |
+|---|---|---|
+| `POST /api/upload` | guest cookie | multipart `files` + `thumbs` |
+| `GET /api/gallery` | guest cookie | paginated album index |
+| `GET /api/photo/<key>` | guest cookie | original, thumbnail or download |
+| `PUT /api/photos/admin/thumb` | `x-gift-admin-key` | backfill one thumbnail |
+| `GET /api/album` | guest cookie | ZIP of every original (needs `GALLERY_ENABLED`) |
 
 ## Production build
 

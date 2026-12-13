@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Shrink the images that ship to guests.
 //
-// The gallery photos come straight from phones and cameras, so the originals
-// are several thousand pixels wide and up to 8 MB. The grid renders them in
-// tiles a few hundred pixels wide, so shipping the originals is almost all
-// waste. This script writes WebP copies for the gallery and recompresses the
-// public hero in place (the Worker allow-lists it by name).
+// The photos come straight from phones and cameras, so the originals are
+// several thousand pixels wide and up to 8 MB. They render in cards and grid
+// tiles only a few hundred pixels wide, so shipping the originals is almost all
+// waste. This script writes WebP copies next to each source and recompresses the
+// public hero.
 //
 // Usage:
 //   npm run img:optimize
@@ -17,23 +17,46 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { repoPath } from './lib/env.mjs';
 
-// Gallery: the largest tile is a two-row cell at ~4 columns, well under 1280 px
-// even on a 3x phone. The originals stay in the repo as the source.
-const GALLERY_FILES = [
-  'IMG-20260107-WA0004.jpg',
-  'IMG-20260122-WA0126.jpg',
-  'IMG-20260123-WA0023.jpg',
-  'IMG-20260123-WA0192.jpg',
-  'IMG-20260624-WA0001.jpg',
-  'IMG20250526152626.jpg',
-  'IMG20250527152142.jpg',
-  'IMG20250527154554.jpg',
-  'IMG20250527215633.jpg',
-  'IMG20250530111309.jpg',
-  'IMG20250601132859.jpg'
-];
-const GALLERY_MAX_WIDTH = 1280;
-const GALLERY_QUALITY = 75;
+// Two sets with different ceilings: the mosaic tiles are rendered slightly
+// smaller than the detail/hotel cards. Both stay well above 2x on the widths
+// they are actually displayed at.
+const GALLERY_SET = {
+  dir: 'img/random_pics',
+  maxWidth: 1280,
+  files: [
+    'IMG-20260107-WA0004.jpg',
+    'IMG-20260122-WA0126.jpg',
+    'IMG-20260123-WA0023.jpg',
+    'IMG-20260123-WA0192.jpg',
+    'IMG-20260624-WA0001.jpg',
+    'IMG20250526152626.jpg',
+    'IMG20250527152142.jpg',
+    'IMG20250527154554.jpg',
+    'IMG20250527215633.jpg',
+    'IMG20250530111309.jpg',
+    'IMG20250601132859.jpg'
+  ]
+};
+
+const CARD_SET = {
+  dir: 'img',
+  maxWidth: 1100,
+  files: [
+    'ceremony.jpg',
+    'reception.jpg',
+    'venue.jpg',
+    'hotel1.jpg',
+    'hotel2.jpg',
+    'gallery1.jpg',
+    'gallery2.jpg',
+    'gallery3.jpg',
+    'gallery4.jpg',
+    'gallery5.jpg',
+    'gallery6.jpg'
+  ]
+};
+
+const WEBP_QUALITY = 75;
 
 // Hero: full viewport on desktop, so keep more pixels, then let mozjpeg take
 // care of the bytes. The full-size source lives in img/hero.jpg and the output
@@ -44,14 +67,15 @@ const HERO_MAX_WIDTH = 1920;
 const HERO_QUALITY = 78;
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(0)} KB`;
+const mb = (bytes) => `${(bytes / 1048576).toFixed(2)} MB`;
 
-async function optimizeGallery() {
+async function optimizeSet({ dir, maxWidth, files, label }) {
   let before = 0;
   let after = 0;
 
-  for (const name of GALLERY_FILES) {
-    const source = repoPath('img', 'random_pics', name);
-    if (!fs.existsSync(source)) throw new Error(`Missing gallery source: ${source}`);
+  for (const name of files) {
+    const source = repoPath(dir, name);
+    if (!fs.existsSync(source)) throw new Error(`Missing ${label} source: ${source}`);
 
     const target = source.replace(/\.jpe?g$/i, '.webp');
     const input = fs.statSync(source).size;
@@ -60,8 +84,8 @@ async function optimizeGallery() {
       // rotate() without arguments applies the EXIF orientation, which phone
       // photos rely on. Not passing withMetadata also drops EXIF/ICC bloat.
       .rotate()
-      .resize({ width: GALLERY_MAX_WIDTH, withoutEnlargement: true })
-      .webp({ quality: GALLERY_QUALITY, effort: 5 })
+      .resize({ width: maxWidth, withoutEnlargement: true })
+      .webp({ quality: WEBP_QUALITY, effort: 5 })
       .toFile(target);
 
     before += input;
@@ -71,10 +95,7 @@ async function optimizeGallery() {
     );
   }
 
-  console.log(
-    `gallery: ${(before / 1048576).toFixed(1)} MB -> ${(after / 1048576).toFixed(2)} MB ` +
-      `(${GALLERY_FILES.length} files)`
-  );
+  console.log(`${label}: ${mb(before)} -> ${mb(after)} (${files.length} files)`);
 }
 
 async function optimizeHero() {
@@ -95,5 +116,6 @@ async function optimizeHero() {
   console.log(`hero: ${kb(before)} -> ${kb(output.length)}`);
 }
 
-await optimizeGallery();
+await optimizeSet({ ...GALLERY_SET, label: 'gallery' });
+await optimizeSet({ ...CARD_SET, label: 'cards' });
 await optimizeHero();
