@@ -35,8 +35,12 @@ flowchart LR
   attached as a zone **Route** (not a Custom Domain): Cloudflare sends that
   same-zone fetch to the GitHub Pages origin instead of re-invoking the Worker,
   so there is no loop and no `Host` header rewriting. It injects
-  `wedding:variant` / `wedding:name` meta tags into `</head>` and forces
-  `Cache-Control: no-store`.
+  `wedding:variant` / `wedding:name` meta tags into `</head>` and keeps HTML
+  `no-store` so the gate and guest meta are always fresh.
+- Fingerprinted `/assets/*` files are cached by the browser for a year
+  (`immutable`). `/hero.jpg`, the favicon and `/robots.txt` get a day. Uploaded
+  photos are cached privately for a year and revalidated with their R2 ETag.
+  Only HTML stays uncached.
 - Only `/hero.jpg`, the favicon, and `/robots.txt` are served without a token.
 
 ### Why the site can still appear at `https://jeanpauledoh.github.io/wedding/`
@@ -59,11 +63,12 @@ worker/            Cloudflare Worker (gate + landing page)
   src/index.ts     request handling, token verification, proxying
   src/landing.ts   self-contained landing page (de/fr/en)
   wrangler.toml    Worker config
-scripts/           offline guest/token tooling (Node, no deps)
+scripts/           offline guest/token tooling (Node; the image script needs sharp)
   gen-tokens.mjs   mint tokens from resources/guests.csv
   gen-qr.mjs       SVG/PNG QR codes + printable sheet from tokens
   verify-token.mjs validate generated links
   upload-gifts.mjs publish resources/gifts.json to the Worker's R2 registry
+  optimize-images.mjs WebP gallery copies + recompressed public/hero.jpg
   lib/token.mjs    signing/parsing (base64url + HMAC-SHA256)
   lib/env.mjs      env + CSV helpers
 resources/
@@ -207,6 +212,18 @@ same route from `resources/gifts.json`.
 npm run build              # outputs to dist/
 npm run preview            # serve the production build locally
 ```
+
+Gallery images are committed as WebP and the hero as a recompressed JPEG. If
+you add or replace photos, regenerate them before building:
+
+```bash
+npm run img:optimize       # img/random_pics/*.webp + public/hero.jpg
+```
+
+The gallery source edits live in `scripts/optimize-images.mjs` (list of files,
+max width, quality). Original JPEGs stay in the repo as the source; the build
+only ships the WebP copies that `src/images.ts` imports. For the hero, put the
+full-size photo at `img/hero.jpg` and the script writes `public/hero.jpg`.
 
 ## Test the gate locally
 

@@ -13,6 +13,7 @@
     "lingui": "lingui extract",
     "gen:tokens": "node scripts/gen-tokens.mjs",
     "gen:qr": "node scripts/gen-qr.mjs",
+    "img:optimize": "node scripts/optimize-images.mjs",
     "verify-token": "node scripts/verify-token.mjs",
     "gifts:upload": "node scripts/upload-gifts.mjs",
     "gifts:clear": "node scripts/clear-reservation.mjs",
@@ -30,6 +31,7 @@
     "@vitejs/plugin-react": "^5.2.0",
     "playwright": "^1.63.0",
     "qrcode": "^1.5.4",
+    "sharp": "^0.35.6",
     "typescript": "^7.0.2",
     "vite": "^7.0.0",
     "wrangler": "^4.129.0"

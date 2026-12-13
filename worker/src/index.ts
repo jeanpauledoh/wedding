@@ -25,6 +25,12 @@ const COOKIE_MAX_AGE = 60 * 60 * 24 * 60; // 60 days
 // Paths the landing page needs that are safe to serve without a token.
 const PUBLIC_PATH = /^\/(hero\.jpg|favicon\.(ico|png)|robots\.txt)$/;
 
+// Vite fingerprints everything under /assets/, so the name changes whenever the
+// content does. Guests can keep those files for a year without risking a stale
+// bundle; index.html stays no-store and always points at the current hashes.
+const FINGERPRINTED_ASSET = /^\/assets\//;
+const ONE_YEAR = 'public, max-age=31536000, immutable';
+
 const GIFTS_PATH = '/api/gifts';
 const GIFT_RESERVE_PATH = '/api/gifts/reserve';
 const GIFT_ADMIN_PATH = '/api/gifts/admin';
@@ -91,7 +97,7 @@ export default {
           return handleGallery(env);
         }
         if (url.pathname.startsWith('/api/photo/') && request.method === 'GET') {
-          return handlePhoto(url.pathname, env);
+          return handlePhoto(request, url.pathname, env);
         }
         if (url.pathname === '/api/album' && request.method === 'GET') {
           return handleAlbum(env);
@@ -166,8 +172,17 @@ async function proxyOrigin(
 
   const out = new Headers(response.headers);
   out.delete('content-length');
-  out.set('cache-control', guest ? 'no-store' : 'public, max-age=3600');
+  out.set('cache-control', cacheControlFor(url.pathname, guest));
   return new Response(response.body, { status: response.status, headers: out });
+}
+
+// HTML must stay uncached so the gate and the injected guest meta tags are
+// always fresh. Everything else is either fingerprinted or stable enough to
+// cache, which is what makes a repeat visit cheap.
+function cacheControlFor(pathname: string, guest: Guest | null): string {
+  if (FINGERPRINTED_ASSET.test(pathname)) return ONE_YEAR;
+  if (PUBLIC_PATH.test(pathname)) return 'public, max-age=86400';
+  return guest ? 'no-store' : 'public, max-age=3600';
 }
 
 interface Guest {
@@ -237,8 +252,10 @@ async function handleGallery(env: Env): Promise<Response> {
 }
 
 // Serves a single uploaded image to authenticated guests. The image URL is
-// derived from the object key, which is unguessable (contains a UUID).
-async function handlePhoto(pathname: string, env: Env): Promise<Response> {
+// derived from the object key, which is unguessable (contains a UUID) and never
+// rewritten, so the browser can keep it for a year and revalidate cheaply with
+// the object's ETag.
+async function handlePhoto(request: Request, pathname: string, env: Env): Promise<Response> {
   if (!env.PHOTOS) return json({ ok: false, error: 'Photos are disabled' }, 404);
 
   let key: string;
@@ -254,12 +271,27 @@ async function handlePhoto(pathname: string, env: Env): Promise<Response> {
   const object = await env.PHOTOS.get(key);
   if (!object) return json({ ok: false, error: 'Not found' }, 404);
 
-  return new Response(object.body, {
-    headers: {
-      'content-type': object.httpMetadata?.contentType || 'application/octet-stream',
-      'cache-control': 'private, max-age=3600'
-    }
+  const headers = new Headers({
+    'content-type': object.httpMetadata?.contentType || 'application/octet-stream',
+    'cache-control': 'private, max-age=31536000, immutable',
+    etag: object.httpEtag
   });
+
+  if (etagMatches(request.headers.get('if-none-match'), object.httpEtag)) {
+    return new Response(null, { status: 304, headers });
+  }
+
+  headers.set('content-length', String(object.size));
+  return new Response(object.body, { status: 200, headers });
+}
+
+// If-None-Match can carry a list and a weak prefix; both compare equal here
+// because the bytes behind an ETag never change for a photo key.
+function etagMatches(header: string | null, etag: string): boolean {
+  if (!header) return false;
+  const normalize = (value: string) => value.trim().replace(/^W\//, '').replace(/^"|"$/g, '');
+  const wanted = normalize(etag);
+  return header.split(',').some((value) => value.trim() === '*' || normalize(value) === wanted);
 }
 
 // Streams a ZIP of every uploaded photo. JPEGs are already compressed, so they
